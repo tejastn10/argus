@@ -22,6 +22,8 @@ jobs:
       # Checkout the code
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # Release notes need the full history
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -73,30 +75,40 @@ jobs:
       - name: Generate Release Notes
         id: release-notes
         run: |
-          echo "# Argus ${{ github.ref_name }} 🚀" >> release-notes.md
-          echo "" >> release-notes.md
-          echo "## Highlights" >> release-notes.md
-          echo "" >> release-notes.md
-          echo "## Changelog" >> release-notes.md
-          echo "" >> release-notes.md
-          echo "## Docker Images" >> release-notes.md
-          echo "- \`${{ env.REGISTRY_DOCKERHUB }}/${{ github.repository }}:${{ github.ref_name }}\`" >> release-notes.md
-          echo "- \`${{ env.REGISTRY_GHCR }}/${{ github.repository }}:${{ github.ref_name }}\`" >> release-notes.md
-          echo "" >> release-notes.md
-          echo "## Supported Platforms" >> release-notes.md
-          echo "- linux/amd64" >> release-notes.md
-          echo "- linux/arm64" >> release-notes.md
-          echo "" >> release-notes.md
-          echo "## How to Use" >> release-notes.md
-          echo "" >> release-notes.md
-          echo "- Pull the latest Docker image:" >> release-notes.md
-          echo "  \`\`\`bash" >> release-notes.md
-          echo "  docker pull ${{ env.REGISTRY_DOCKERHUB }}/${{ github.repository }}:latest" >> release-notes.md
-          echo "  \`\`\`" >> release-notes.md
-          echo "- Or use a specific version:" >> release-notes.md
-          echo "  \`\`\`bash" >> release-notes.md
-          echo "  docker pull ${{ env.REGISTRY_DOCKERHUB }}/${{ github.repository }}:${{ github.ref_name }}" >> release-notes.md
-          echo "  \`\`\`" >> release-notes.md
+          # List every commit since the previous version tag
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 --match "v*" "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          {
+            echo "# Argus $GITHUB_REF_NAME 🚀"
+            echo
+            echo "## Changelog"
+            echo
+            git log --no-merges --pretty="- %s" "${PREVIOUS_TAG:+$PREVIOUS_TAG..}$GITHUB_REF_NAME" | awk '!seen[$0]++'
+            echo
+            echo "## Docker Images"
+            echo
+            echo "- \`$REGISTRY_DOCKERHUB/$GITHUB_REPOSITORY:${GITHUB_REF_NAME#v}\`"
+            echo "- \`$REGISTRY_GHCR/$GITHUB_REPOSITORY:${GITHUB_REF_NAME#v}\`"
+            echo
+            echo "## Supported Platforms"
+            echo
+            echo "- linux/amd64"
+            echo "- linux/arm64"
+            echo
+            echo "## How to Use"
+            echo
+            echo "- Pull the latest Docker image:"
+            echo "  \`\`\`bash"
+            echo "  docker pull $REGISTRY_DOCKERHUB/$GITHUB_REPOSITORY:latest"
+            echo "  \`\`\`"
+            echo "- Or use a specific version:"
+            echo "  \`\`\`bash"
+            echo "  docker pull $REGISTRY_DOCKERHUB/$GITHUB_REPOSITORY:${GITHUB_REF_NAME#v}"
+            echo "  \`\`\`"
+            if [ -n "$PREVIOUS_TAG" ]; then
+              echo
+              echo "**Full Changelog**: https://github.com/$GITHUB_REPOSITORY/compare/$PREVIOUS_TAG...$GITHUB_REF_NAME"
+            fi
+          } > release-notes.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
