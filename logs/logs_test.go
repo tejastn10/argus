@@ -9,7 +9,7 @@ import (
 // Helper function to clean up after each test (if necessary)
 func cleanup(t *testing.T) {
 	// Remove the log file if it exists
-	os.Remove("output/argus.log")
+	_ = os.Remove("output/argus.log")
 
 	// Remove the output folder if it is empty
 	if err := os.RemoveAll("output"); err != nil {
