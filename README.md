@@ -29,7 +29,7 @@ Argus is a lightweight and efficient uptime monitoring service written in Go. It
 
 ### Prerequisites
 
-- [Go 1.23+](https://go.dev/doc/install) installed on your machine.
+- [Go 1.27+](https://go.dev/doc/install) installed on your machine.
 - [Git](https://git-scm.com/) for version control (optional).
 - (Optional) Docker for containerized deployment.
 

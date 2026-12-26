@@ -1,5 +1,5 @@
 # Stage 1: Build the application
-FROM golang:1.23 as builder
+FROM golang:1.27.5 AS builder
 
 # Set the working directory inside the builder stage
 WORKDIR /app
